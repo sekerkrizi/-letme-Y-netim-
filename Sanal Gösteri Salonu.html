@@ -1,0 +1,125 @@
+<!doctype html><html lang="tr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sanal Gösteri Salonu</title>
+<meta name="claude:search" content="120 koltuklu 3D sanal tiyatro prototipi. Koltuk seçilir, sohbet edilir, yönetici geri sayımla gösteriyi başlatıp sahnedeki ekranda video oynatır.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#140a10;color:#f3e6d0;font:14px system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+.p{position:fixed;background:#24111be8;border:1px solid #8a6a3a;border-radius:10px;padding:10px}
+button,input,select{font:inherit;color:inherit;background:#3b1a2a;border:1px solid #8a6a3a;border-radius:6px;padding:6px 10px;margin:2px;max-width:100%}
+button{cursor:pointer}button:hover{background:#5a2740}
+#bar{left:8px;top:calc(8px + env(safe-area-inset-top,0px))}
+#chat{right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(290px,80vw)}
+#log{height:28vh;overflow:auto;overflow-wrap:anywhere}#log p{margin:3px 0}.s{opacity:.65}.a{color:#ffc857}
+.min #log,.min #send{display:none}
+#adm{left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(330px,92vw);max-height:65vh;overflow:auto;z-index:2}
+#seat{right:8px;top:calc(8px + env(safe-area-inset-top,0px));max-width:45vw}
+#big{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:700 min(18vw,130px) Georgia,serif;color:#ffd889;text-shadow:0 0 30px #000;pointer-events:none}
+#big small{font-size:18px}[hidden]{display:none!important}
+</style>
+<div class="p" id="bar"><b>Sanal Gösteri Salonu</b><br><button id="bc">Sohbet</button><button id="ba">Yönetici</button><button id="bv" hidden>Kamera (V)</button><button id="bh" hidden>Salona dön</button></div>
+<div class="p" id="seat">Bir koltuğa dokunun.</div>
+<div class="p" id="chat"><button id="mn">Küçült</button><button id="cl">Kapat</button><div id="log"></div><form id="send"><input id="msg" placeholder="Mesaj yaz" style="width:65%"><button>Gönder</button></form></div>
+<div class="p" id="adm" hidden><div id="stats"></div>
+Geri sayım <select id="sec"><option value="10">10 sn</option><option value="30">30 sn</option><option value="60">1 dk</option><option value="120">2 dk</option></select> <input id="own" type="number" min="3" placeholder="özel sn" style="width:90px"><br>
+Video dosyası <input id="file" type="file" accept="video/*"><br><input id="url" placeholder="MP4 bağlantısı"><button id="use">Bağlantıyı kullan</button><br>
+<button id="go">Geri sayımı başlat</button><button id="now">Hemen başlat</button><button id="pz">Duraklat / devam</button><button id="re">Baştan</button><button id="mu">Ses aç/kapat</button><button id="end">Gösteriyi bitir</button></div>
+<div id="big"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,$=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z);
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.outputEncoding=T.sRGBEncoding;document.body.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x10080d);S.fog=new T.Fog(0x10080d,30,70);
+const C=new T.PerspectiveCamera(60,1,.1,100);
+const resize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};addEventListener('resize',resize);resize();
+const M=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function box(w,h,d,mat,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.receiveShadow=true;S.add(o);return o}
+const wood=M(0x6b3f22,.45),wall=M(0x35151f),gold=M(0xc19a53,.3,.8),velvet=M(0x5c0f22,1),dark=M(0x0c0a0c,.4,.5);
+box(24,1,34,M(0x2a1016,1),0,-.55,2);
+box(1,14,36,wall,-12,6,1);box(1,14,36,wall,12,6,1);box(25,14,1,wall,0,6,-18);box(25,14,1,wall,0,6,19);
+box(18,1,7,wood,0,.4,-13.5);box(18,.15,.15,gold,0,.95,-10);
+for(const s of[-1,1]){for(let i=0;i<6;i++)box(.5,9,.5,velvet,s*(7+i*.42),5,-16.6+(i%2)*.4);
+ for(let z=-8;z<18;z+=5){box(.4,10,.6,gold,s*11.4,4.5,z);box(.15,.7,.5,new T.MeshBasicMaterial({color:0xffb865}),s*11.15,5,z)}}
+box(18,1.2,.8,velvet,0,10,-16);
+const hemi=new T.HemisphereLight(0xffe8cc,0x221018,.8);S.add(hemi);
+const spot=new T.SpotLight(0xffdfae,.3,40,.8,.5);spot.position.set(0,12,-3);spot.target.position.set(0,1,-13);spot.castShadow=true;S.add(spot,spot.target);
+const glow=new T.PointLight(0x88aaff,0,18);glow.position.set(0,5,-13);S.add(glow);
+
+const cv=document.createElement('canvas');cv.width=640;cv.height=360;const g=cv.getContext('2d'),ct=new T.CanvasTexture(cv);ct.encoding=T.sRGBEncoding;
+function draw(t,h=260){const q=g.createLinearGradient(0,0,640,360);q.addColorStop(0,`hsl(${h},60%,18%)`);q.addColorStop(1,`hsl(${h+70},60%,35%)`);g.fillStyle=q;g.fillRect(0,0,640,360);g.fillStyle='#fff';g.font='36px Georgia';g.textAlign='center';g.fillText(t,320,190);ct.needsUpdate=true}
+draw('Gösteri bekleniyor');
+const vid=document.createElement('video');vid.playsInline=true;vid.crossOrigin='anonymous';const vt=new T.VideoTexture(vid);vt.encoding=T.sRGBEncoding;
+const scr=new T.Group();scr.position.set(0,5,-15.5);S.add(scr);
+const face=new T.Mesh(new T.PlaneGeometry(11.2,6.3),new T.MeshBasicMaterial({map:ct,toneMapped:false}));face.position.z=.16;
+scr.add(new T.Mesh(new T.BoxGeometry(11.7,6.8,.3),dark),face);
+
+const N=120,seats=[],dum=new T.Object3D();
+for(let r=0;r<10;r++){const y=r*.38,z=-6+r*1.65;box(17,y+.1,1.65,M(0x3a1820,1),0,y/2-.05,z);
+ for(let c=0;c<12;c++)seats.push({x:(c-5.5)*1.12+(c<6?-.7:.7),y,z,n:'ABCDEFGHIJ'[r]+(c+1),who:null,off:false,ph:Math.random()*9})}
+function inst(geo,mat){const m=new T.InstancedMesh(geo,mat,N);m.frustumCulled=false;S.add(m);return m}
+function put(m,i,x,y,z,ry=0,s=1){dum.position.set(x,y,z);dum.rotation.set(0,ry,0);dum.scale.setScalar(s);dum.updateMatrix();m.setMatrixAt(i,dum.matrix);m.instanceMatrix.needsUpdate=true}
+const base=inst(new T.BoxGeometry(.85,.18,.75),M(0xffffff,.9)),back=inst(new T.BoxGeometry(.85,.95,.16),M(0xffffff,.9)),arm=inst(new T.BoxGeometry(1,.1,.6),wood);
+const body=inst(new T.CylinderGeometry(.19,.27,.65,10),M(0xffffff)),legs=inst(new T.BoxGeometry(.42,.18,.6),M(0x1d1b26)),head=inst(new T.SphereGeometry(.2,14,12),M(0xd9a47c)),fez=inst(new T.CylinderGeometry(.11,.15,.2,12),M(0xa51626,.7));
+const col=new T.Color(),names=['Ahmet','Elif','Mehmet','Zeynep','Can','Ayşe','Deniz','Burak'];
+let me=-1,state='idle',left=0,demo=0,intro=0,third=false;
+seats.forEach((s,i)=>{put(base,i,s.x,s.y+.45,s.z);put(back,i,s.x,s.y+.9,s.z+.4);put(arm,i,s.x,s.y+.6,s.z+.05);
+ if([0,11,108,119].includes(i))s.off=true;else if(Math.random()<.35)s.who=names[i%8]});
+function paint(){seats.forEach((s,i)=>{col.set(i==me?0x10c9b0:s.off?0x666666:s.who?0xd4561e:0x8e1b34);base.setColorAt(i,col);back.setColorAt(i,col);
+ col.setHSL((i*.137)%1,.45,i==me?.7:.4);body.setColorAt(i,col)});
+ for(const m of[base,back,body])m.instanceColor.needsUpdate=true;stats()}
+function people(t){seats.forEach((s,i)=>{const on=s.who||i==me,k=on&&!(i==me&&state!='idle'&&!third&&intro<=0)?1:0,b=Math.sin(t*1.7+s.ph)*.012;
+ put(body,i,s.x,s.y+.88+b,s.z+.1,0,k);put(legs,i,s.x,s.y+.62,s.z-.18,0,k);
+ const turn=Math.sin(t*.4+s.ph)**7*.8;put(head,i,s.x,s.y+1.4+b,s.z+.08,turn,k);put(fez,i,s.x,s.y+1.64+b,s.z+.08,turn,k)})}
+const host=new T.Group();
+[[new T.CylinderGeometry(.25,.4,1.3,12),M(0x101018),.65],[new T.SphereGeometry(.24,16,12),M(0xd9a47c),1.55],[new T.CylinderGeometry(.18,.18,.45,12),gold,1.95]].forEach(([a,b,y])=>{const o=new T.Mesh(a,b);o.position.y=y;o.castShadow=true;host.add(o)});
+host.visible=false;S.add(host);
+
+function say(t,c='s',who=''){const p=document.createElement('p');p.className=c;p.textContent=who?who+': '+t:t;$('log').append(p);$('log').scrollTop=1e6}
+function stats(){const n=seats.filter((s,i)=>s.who||i==me).length;$('stats').textContent=`Salonda ${n} kişi (örnek dahil), izleyen ${state=='run'?n:0}, boş koltuk ${116-n}. Durum: ${{idle:'Bekliyor',count:'Geri sayım',run:'Oynuyor',pause:'Duraklatıldı',end:'Bitti'}[state]}`}
+function set(s){state=s;$('bv').hidden=$('bh').hidden=s=='idle'||s=='count';stats()}
+function start(){if(state=='run'||state=='pause')return;if(me<0){const i=seats.findIndex(s=>!s.who&&!s.off);if(i>=0)pick(i)}
+ $('big').textContent='';intro=9;demo=0;host.visible=true;scr.scale.y=.01;set('run');say('Gösteri başladı.')}
+function count(){if(state=='count'||state=='run'||state=='pause')return;left=Math.max(3,+$('own').value||+$('sec').value);set('count');
+ if(vid.src)vid.play().then(()=>{vid.pause();vid.currentTime=0}).catch(()=>{});say(`Gösteri ${left} saniye sonra başlayacak.`)}
+function finish(){vid.pause();set('end');face.material.map=ct;draw('Gösteri bitti',20);say('Gösteri bitti.')}
+function home(){vid.pause();set('idle');host.visible=false;scr.scale.y=1;face.material.map=ct;draw('Gösteri bekleniyor');$('big').textContent='';cam.copy(V(0,9,17));yaw=0;pitch=-.35}
+function play(){if(!vid.src)return;face.material.map=vid.readyState?vt:ct;vid.play().catch(()=>say('Video oynatılamadı. Dosya yüklemeyi deneyin.'))}
+vid.onloadeddata=()=>say('Video hazır.');vid.onplaying=()=>face.material.map=vt;vid.onended=finish;vid.onerror=()=>{say('Video açılamadı.');vid.removeAttribute('src');face.material.map=ct};
+$('file').onchange=e=>{const f=e.target.files[0];if(f)vid.src=URL.createObjectURL(f)};
+$('use').onclick=()=>{if($('url').value)vid.src=$('url').value};
+$('go').onclick=count;$('now').onclick=start;
+$('pz').onclick=()=>{if(state=='run'){set('pause');vid.pause();say('Gösteri duraklatıldı.')}else if(state=='pause'){set('run');if(intro<=0)play();say('Gösteri devam ediyor.')}};
+$('re').onclick=()=>{if(state=='idle'||state=='count')return;demo=0;vid.currentTime=0;set('run');if(intro<=0)play()};
+$('mu').onclick=()=>{vid.muted=!vid.muted;say(vid.muted?'Ses kapalı.':'Ses açık.')};
+$('end').onclick=()=>{if(state=='count'){home();say('Geri sayım iptal edildi.')}else if(state!='idle'){finish()}};
+$('bh').onclick=home;$('bv').onclick=()=>third=!third;
+$('ba').onclick=()=>$('adm').hidden=!$('adm').hidden;$('bc').onclick=()=>$('chat').hidden=!$('chat').hidden;
+$('cl').onclick=()=>$('chat').hidden=true;$('mn').onclick=()=>$('chat').classList.toggle('min');
+$('send').onsubmit=e=>{e.preventDefault();const v=$('msg').value.trim();if(v)say(v,$('adm').hidden?'':'a',$('adm').hidden?'Sen':'Yönetici');$('msg').value=''};
+function pick(i){const s=seats[i];if(s.off)return say(s.n+' numaralı koltuk kullanıma kapalı.');if(s.who)return say(`${s.n} dolu (${s.who}).`);
+ me=me==i?-1:i;$('seat').textContent=me<0?'Bir koltuğa dokunun.':`Koltuğunuz: ${s.n}. ${s.n[0]} sırası, ${s.n.slice(1)}. koltuk. Bırakmak için tekrar dokunun.`;say(me<0?`${s.n} koltuğunu bıraktınız.`:`${s.n} koltuğunu seçtiniz.`);paint()}
+
+const cam=V(0,9,17),keys={},ray=new T.Raycaster();let yaw=0,pitch=-.35,sy=0,sp=0,d=null;
+const el=R.domElement;
+el.onpointerdown=e=>d={x:e.clientX,y:e.clientY,m:0};
+el.onpointermove=e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.m+=Math.abs(dx)+Math.abs(dy);d.x=e.clientX;d.y=e.clientY;
+ if(state=='idle'||state=='count'){yaw-=dx*.004;pitch=T.MathUtils.clamp(pitch-dy*.004,-1,.4)}else{sy=T.MathUtils.clamp(sy-dx*.004,-1.4,1.4);sp=T.MathUtils.clamp(sp-dy*.003,-.35,.45)}};
+el.onpointercancel=()=>d=null;
+el.onpointerup=e=>{if(d&&d.m<8&&state=='idle'){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);const h=ray.intersectObjects([base,back])[0];if(h)pick(h.instanceId)}d=null};
+onkeydown=e=>{if(e.target.tagName=='INPUT')return;keys[e.code]=1;if(e.code=='KeyV')third=!third};onkeyup=e=>keys[e.code]=0;
+const clock=new T.Clock();let t=0;
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.1);t+=dt;
+ if(state=='count'){const b=Math.ceil(left);left-=dt;$('big').innerHTML=`${Math.max(0,Math.ceil(left))}<small>Gösteri başlamak üzere</small>`;if(left<=0)start();else if(b!=Math.ceil(left))stats()}
+ const dim=state=='count'||state=='run'||state=='pause';hemi.intensity+=((dim?.22:.8)-hemi.intensity)*dt;spot.intensity+=((dim?1.6:.3)-spot.intensity)*dt;glow.intensity=state=='run'&&intro<=0?1+Math.sin(t*5)*.1:0;
+ if(state=='run'){if(intro>0){const was=intro;intro-=dt;const a=Math.min(1,(9-intro)/5);host.position.set(-8*(1-a),.9+(a<1?Math.abs(Math.sin(t*8))*.06:0),-11.5);host.rotation.y=a<1?Math.PI/2:0;
+   scr.scale.y=Math.max(.01,Math.min(1,(4-intro)/2));if(was>0&&intro<=0){host.position.x=-6.5;if(vid.src){vid.currentTime=0;play()}}}
+  else if(!vid.src){demo+=dt;draw(`Örnek gösteri ${Math.floor(demo)} / 40 sn`,(demo*20)%360);if(demo>40)finish()}}
+ if(state=='idle'||state=='count'){const f=((keys.KeyW|0)-(keys.KeyS|0))*dt*8,r=((keys.KeyD|0)-(keys.KeyA|0))*dt*8;
+  cam.x=T.MathUtils.clamp(cam.x-Math.sin(yaw)*f+Math.cos(yaw)*r,-10,10);cam.z=T.MathUtils.clamp(cam.z-Math.cos(yaw)*f-Math.sin(yaw)*r,-8,18);
+  C.position.copy(cam);C.rotation.set(pitch,yaw,0,'YXZ')}
+ else if(intro>4){const a=(9-intro)/5;C.position.set(9-a*14,8-a*2,14-a*8);C.lookAt(0,3,-13)}
+ else{const s=seats[me]||seats[65];C.position.set(s.x,s.y+(third?2.4:1.5),s.z+(third?2.2:0));C.lookAt(0,4.5,-15.5);C.rotateOnWorldAxis(V(0,1,0),sy);C.rotateX(sp)}
+ people(t);R.render(S,C)}
+paint();say('Salona hoş geldiniz. Sohbet ve diğer izleyiciler örnektir.');if(innerWidth<600)$('chat').classList.add('min');loop();
+</script></html>
