@@ -30,7 +30,7 @@ button{cursor:pointer}button:hover{background:#5a2740}
 const CH=window.BroadcastChannel?new BroadcastChannel('pashaloji-salon'):null;
 const SB_URL='https://rolmbtznpurufiappfxz.supabase.co',SB_KEY='sb_publishable_Ymh6cn2Qxsu0dg8rsHJyGg_3K77iCoY';
 const REMOTE=!!(SB_URL&&SB_KEY&&window.supabase),SB=REMOTE?supabase.createClient(SB_URL,SB_KEY):null;
-let isAdm=false,pch=null,kicked=false,admSeat=-1,lastA=0,ticks=0,off=0,row=null,done=null,tgt=0,curUrl=null,lm=null,srev=0;const srvNow=()=>Date.now()+off,ts=v=>new Date(v).getTime();
+let isAdm=false,pch=null,kicked=false,admSeat=-1,lastA=0,ticks=0,off=0,row=null,done=null,tgt=0,curUrl=null,lm=null,srev=0,firstLoad=true;const srvNow=()=>Date.now()+off,ts=v=>new Date(v).getTime();
 let SID;try{SID=localStorage.sid||(localStorage.sid=crypto.randomUUID())}catch(e){SID=Math.random().toString(36).slice(2)}
 const T=THREE,$=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z);
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));R.shadowMap.enabled=true;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.15;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
@@ -132,7 +132,7 @@ $('bc').onclick=()=>$('chat').hidden=!$('chat').hidden;
 $('cl').onclick=()=>$('chat').hidden=true;$('mn').onclick=()=>$('chat').classList.toggle('min');
 $('send').onsubmit=e=>{e.preventDefault();const v=$('msg').value.trim();if(v){if(REMOTE)chatSend(v);else{say(v,'','Sen');CH&&CH.postMessage({t:'chat',v,n:seats[me]?seats[me].n:''})}};$('msg').value=''};
 function pickL(i){const s=seats[i];if(s.off)return say(s.n+' numaralı koltuk kullanıma kapalı.');if(s.who)return say(`${s.n} dolu (${s.who}).`);
- me=me==i?-1:i;sy=0;sp=0;$('seat').textContent=me<0?'Bir koltuğa dokunun.':`Koltuğunuz: ${s.n}. ${s.n[0]} sırası, ${s.n.slice(1)}. koltuk. Bırakmak için tekrar dokunun.`;say(me<0?`${s.n} koltuğunu bıraktınız.`:`${s.n} koltuğunu seçtiniz.`);paint()}
+ me=me==i?-1:i;sy=0;sp=0;$('seat').textContent=me<0?'Bir koltuğa dokunun.':`Koltuğunuz: ${s.n}. ${s.n[0]} sırası, ${s.n.slice(1)}. koltuk.`;say(me<0?`${s.n} koltuğunu bıraktınız.`:`${s.n} koltuğunu seçtiniz.`);paint()}
 
 const cam=V(0,13.5,11),keys={},ray=new T.Raycaster();let yaw=0,pitch=-.85,sy=0,sp=0,d=null;
 const el=R.domElement;
@@ -140,7 +140,7 @@ el.onpointerdown=e=>{d={x:e.clientX,y:e.clientY,m:0};el.setPointerCapture&&el.se
 el.onpointermove=e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.m+=Math.abs(dx)+Math.abs(dy);d.x=e.clientX;d.y=e.clientY;
  if((state=='idle'||state=='count')&&me<0&&!insideMode){yaw-=dx*.004;pitch=T.MathUtils.clamp(pitch-dy*.004,-1.35,.4)}else{sy=T.MathUtils.clamp(sy-dx*.004,-1.4,1.4);sp=T.MathUtils.clamp(sp-dy*.003,-.35,.45)}};
 el.onpointercancel=()=>d=null;
-el.onpointerup=e=>{if(d&&d.m<8&&state=='idle'){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);const h=ray.intersectObjects([base,back])[0];if(h)pick(h.instanceId)}d=null};
+el.onpointerup=e=>{if(d&&d.m<8&&(state=='idle'||state=='count')&&me<0){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);const h=ray.intersectObjects([base,back])[0];if(h)pick(h.instanceId)}d=null};
 onkeydown=e=>{if(e.target.tagName=='INPUT')return;keys[e.code]=1;if(e.code=='KeyV')third=!third};onkeyup=e=>keys[e.code]=0;
 const clock=new T.Clock();let t=0;
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.1);t+=dt;
@@ -164,7 +164,7 @@ function loadVid(u){if(vid.src.startsWith('blob:'))URL.revokeObjectURL(vid.src);
 const cmd=m=>{switch(m.t){case'file':loadVid(URL.createObjectURL(m.blob));break;case'url':loadVid(m.v);break;case'count':count(m.sec);break;case'now':start();break;case'pz':pzf();break;case're':restart();break;case'mu':mutef();break;case'end':endf();break;case'achat':say(m.v,'a','Yönetici');break;case'hello':stats()}};
 CH&&!REMOTE&&(CH.onmessage=e=>cmd(e.data));$('sn').onclick=()=>{vid.muted=false;$('sn').hidden=true};
 const pick=i=>REMOTE?pickR(i):pickL(i);
-function seatUI(){const s=seats[me];$('seat').textContent=me<0?'Bir koltuğa dokunun.':`Koltuğunuz: ${s.n}. ${s.n[0]} sırası, ${s.n.slice(1)}. koltuk. Bırakmak için tekrar dokunun.`}
+function seatUI(){const s=seats[me];$('seat').textContent=me<0?'Bir koltuğa dokunun.':`Koltuğunuz: ${s.n}. ${s.n[0]} sırası, ${s.n.slice(1)}. koltuk.`}
 async function pickR(i){const s=seats[i];if(kicked)return;
  if(isAdm&&moving&&selSeat>=0){if(s.off||s.who||i==me)return say('Boş bir koltuk seçin.');const n0=seats[selSeat].n,{data}=await SB.rpc('admin_move',{p_from:n0,p_to:s.n});say(data?n0+' koltuğundaki izleyici '+s.n+' koltuğuna taşındı.':'Taşıma yapılamadı.');moving=false;selSeat=-1;atl.hidden=true;pch&&pch.send({type:'broadcast',event:'refresh',payload:{}});return refreshSeats()}
  if(isAdm&&s.who&&i!=me)return adminSeat(i);if(s.off)return say(s.n+' numaralı koltuk kullanıma kapalı.');
@@ -175,8 +175,8 @@ async function pickR(i){const s=seats[i];if(kicked)return;
  say(s.n+' koltuğunu seçtiniz.');refreshSeats()}
 async function refreshSeats(){const {data}=await SB.from('seats').select('n,sid,last_seen,adm');if(!data)return;const cut=srvNow()-45000;let fnd=false;admSeat=-1;
  seats.forEach(s=>{if(!s.off)s.who=null;s.adm=false});
- data.forEach(q=>{if(ts(q.last_seen)<cut)return;const i=seats.findIndex(s=>s.n==q.n);if(i<0)return;if(q.adm){seats[i].adm=true;admSeat=i}if(q.sid==SID){me=i;fnd=true;seatUI()}else seats[i].who=q.adm?'Pashaloji':'İzleyici'});
- paint();if(me>=0&&!fnd&&!kicked)heartbeat()}
+ for(const q of data){if(ts(q.last_seen)<cut)continue;const i=seats.findIndex(s=>s.n==q.n);if(i<0)continue;if(q.adm){seats[i].adm=true;admSeat=i}if(q.sid==SID){if(firstLoad){await SB.rpc('leave_seat',{p_sid:SID});continue}me=i;fnd=true;seatUI()}else seats[i].who=q.adm?'Pashaloji':'İzleyici'}
+ firstLoad=false;paint();if(me>=0&&!fnd&&!kicked)heartbeat()}
 let selSeat=-1,moving=false;const atl=$('atl');
 function adminSeat(i){selSeat=i;moving=false;$('atn').textContent=seats[i].n+' koltuğundaki izleyici';atl.hidden=false}
 $('ac').onclick=()=>{atl.hidden=true;selSeat=-1;moving=false};
