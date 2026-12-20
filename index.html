@@ -114,7 +114,7 @@ host.visible=false;S.add(host);
 function say(t,c='s',who=''){const p=document.createElement('p');p.className=c;p.textContent=who?who+': '+t:t;$('log').append(p);$('log').scrollTop=1e6}
 function stats(){const n=seats.filter((s,i)=>s.who||i==me).length;const st=`Salonda ${n} kişi, izleyen ${state=='run'?n:0}, boş koltuk ${116-n}. Durum: ${{idle:'Bekliyor',count:'Geri sayım',run:'Oynuyor',pause:'Duraklatıldı',end:'Bitti'}[state]}`;CH&&CH.postMessage({t:'stats',s:st})}
 function set(s){state=s;$('bv').hidden=s=='idle'||s=='count';$('bh').hidden=me<0&&s=='idle';stats()}
-function start(){if(state=='run'||state=='pause')return;if(me<0){const i=seats.findIndex(s=>!s.who&&!s.off);if(i>=0)pick(i)}
+function start(){if(state=='run'||state=='pause')return;
  $('big').textContent='';intro=9;demo=0;host.visible=true;scr.scale.y=.01;set('run');say('Gösteri başladı.')}
 function count(sec){if(state=='count'||state=='run'||state=='pause')return;left=Math.max(3,+sec||10);set('count');
  if(vid.src)vid.play().then(()=>{vid.pause();vid.currentTime=0}).catch(()=>{});say(`Gösteri ${left} saniye sonra başlayacak.`)}
@@ -174,11 +174,11 @@ async function pickR(i){const s=seats[i];if(kicked)return;
  const prev=me;me=i;birdView=false;sy=0;sp=0;seatUI();paint();
  const {data,error}=await SB.rpc('take_seat',{p_n:s.n,p_sid:SID});if(!data){me=prev;birdView=me<0;seatUI();paint();say(error?'Koltuk alınamadı: '+error.message:s.n+' koltuğu alınamadı (dolu ya da yasaklı).');return refreshSeats()}
  say(s.n+' koltuğunu seçtiniz.');refreshSeats()}
-async function refreshSeats(){const {data}=await SB.from('seats').select('n,sid,last_seen,adm');if(!data)return;const cut=srvNow()-45000;let fnd=false;admSeat=-1;
+async function refreshSeats(){const {data}=await SB.from('seats').select('n,sid,last_seen,adm');if(!data)return;const cut=srvNow()-45000;admSeat=-1;
  seats.forEach(s=>{if(!s.off)s.who=null;s.adm=false});
  if(firstLoad){firstLoad=false;try{await SB.rpc('leave_seat',{p_sid:SID})}catch(e){}}
  for(const q of data){if(ts(q.last_seen)<cut)continue;if(q.sid==SID)continue;const i=seats.findIndex(s=>s.n==q.n);if(i<0)continue;if(q.adm){seats[i].adm=true;admSeat=i}seats[i].who=q.adm?'Pashaloji':'İzleyici'}
- paint();if(me>=0&&!fnd&&!kicked)heartbeat()}
+ paint();if(me>=0&&!kicked)heartbeat()}
 let selSeat=-1,moving=false;const atl=$('atl');
 function adminSeat(i){selSeat=i;moving=false;$('atn').textContent=seats[i].n+' koltuğundaki izleyici';atl.hidden=false}
 $('ac').onclick=()=>{atl.hidden=true;selSeat=-1;moving=false};
@@ -214,7 +214,7 @@ function apply(r){row=r;
   if(st=='pause'){if(state=='run')set('pause');vid.pause();try{vid.currentTime=r.paused_pos||0}catch(e){}}
   else{if(state=='pause')set('run');const fr=r.rev!==srev;srev=r.rev;syncVid(fr)}
   return}
- if(st=='end'&&live)finish()}
+ if(st=='end'){done=r.rev;if(live)finish();else{vid.pause();set('idle');face.material.map=ct;draw('Gösteri hazırlanıyor',0,1)}}}
 async function fetchShow(){try{const {data}=await SB.from('show').select('*').eq('id',1).single();if(data)apply(data)}catch(e){}}
 async function syncClock(){try{const t=Date.now(),{data}=await SB.rpc('server_now');if(data)off=ts(data)-(t+Date.now())/2}catch(e){}}
 const seen=new Set();let lastId=0,lastSend=0;
